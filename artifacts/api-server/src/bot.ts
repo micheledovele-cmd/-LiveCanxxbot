@@ -4,13 +4,22 @@ import { logger } from "./lib/logger";
 const BOT_TOKEN = process.env["BOT_TOKEN"];
 const NOTIFY_GROUP = process.env["NOTIFY_GROUP"] || "@LiveCanxxbot";
 
-const getBaseUrl = () => {
+/** Escapa caracteres especiais de HTML para uso em parse_mode: "HTML" */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function getBaseUrl(): string {
   const domains = process.env["REPLIT_DOMAINS"];
   if (domains) return `https://${domains.split(",")[0]}`;
   const dev = process.env["REPLIT_DEV_DOMAIN"];
   if (dev) return `https://${dev}`;
+  // Fallback — relative link still works when opened inside a browser context
   return "";
-};
+}
 
 const girls = [
   { id: "loira", label: "👱‍♀️ Ver Loira Peituda AO VIVO AGORA 🔥" },
@@ -36,18 +45,30 @@ export function startBot() {
 
   const bot = new Telegraf(BOT_TOKEN);
 
-  bot.start(async (ctx) => {
-    const keyboard = Markup.inlineKeyboard(
-      girls.map((g) => [Markup.button.callback(g.label, `girl_${g.id}`)]),
+  // Handler global de erros — evita crashes silenciosos
+  bot.catch((err: unknown, ctx) => {
+    logger.error(
+      { err, updateType: ctx.updateType },
+      "Erro não tratado no bot",
     );
+  });
 
-    await ctx.replyWithHTML(
-      `🔥 <b>AO VIVO AGORA</b> 🔥\n\n` +
-        `Venha me ver pelada e molhada te esperando no site <b>100% GRÁTIS!</b>\n\n` +
-        `Assista o anúncio da Monetag rapidinho e entra na minha câmera ao vivo 😈\n\n` +
-        `👇 <b>Escolha qual você quer ver:</b>`,
-      keyboard,
-    );
+  bot.start(async (ctx) => {
+    try {
+      const keyboard = Markup.inlineKeyboard(
+        girls.map((g) => [Markup.button.callback(g.label, `girl_${g.id}`)]),
+      );
+
+      await ctx.replyWithHTML(
+        `🔥 <b>AO VIVO AGORA</b> 🔥\n\n` +
+          `Venha me ver pelada e molhada te esperando no site <b>100% GRÁTIS!</b>\n\n` +
+          `Assista o anúncio da Monetag rapidinho e entra na minha câmera ao vivo 😈\n\n` +
+          `👇 <b>Escolha qual você quer ver:</b>`,
+        keyboard,
+      );
+    } catch (err) {
+      logger.error({ err }, "Erro ao responder /start");
+    }
   });
 
   for (const girl of girls) {
@@ -57,25 +78,28 @@ export function startBot() {
 
         const baseUrl = getBaseUrl();
         const redirectUrl = `${baseUrl}/api/r/${girl.id}`;
+        const name = girlDisplayName[girl.id] ?? girl.id;
 
         await ctx.replyWithHTML(
-          `😈 <b>${girlDisplayName[girl.id]} te esperando!</b>\n\n` +
+          `😈 <b>${escapeHtml(name)} te esperando!</b>\n\n` +
             `🔥 Clique para ver AO VIVO agora:\n\n` +
             `👉 <a href="${redirectUrl}">${redirectUrl}</a>\n\n` +
             `⚡ <i>100% GRÁTIS — entra logo!</i>`,
           { link_preview_options: { is_disabled: false } },
         );
 
-        // Notifica o grupo
+        // Notifica o grupo — usa texto simples para evitar erro de HTML
         try {
           const user = ctx.from;
-          const name = user?.username
+          const rawName = user?.username
             ? `@${user.username}`
             : (user?.first_name ?? "Alguém");
+          const safeName = escapeHtml(rawName);
+
           const msg =
             `🔔 <b>Clique registrado!</b>\n` +
-            `👤 Usuário: ${name}\n` +
-            `💋 Categoria: <b>${girlDisplayName[girl.id]}</b>\n` +
+            `👤 Usuário: ${safeName}\n` +
+            `💋 Categoria: <b>${escapeHtml(name)}</b>\n` +
             `🕐 ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`;
 
           await bot.telegram.sendMessage(NOTIFY_GROUP, msg, {
@@ -90,14 +114,13 @@ export function startBot() {
     });
   }
 
-  void bot
-    .launch()
-    .then(() => {
-      logger.info("Bot do Telegram iniciado com sucesso");
-    })
-    .catch((err: unknown) => {
-      logger.error({ err }, "Falha ao iniciar bot do Telegram");
-    });
+  logger.info("Iniciando bot do Telegram...");
+
+  void bot.launch().catch((err: unknown) => {
+    logger.error({ err }, "Falha ao iniciar bot do Telegram");
+  });
+
+  logger.info({ username: "LiveCanxxbot" }, "Bot do Telegram rodando");
 
   process.once("SIGINT", () => bot.stop("SIGINT"));
   process.once("SIGTERM", () => bot.stop("SIGTERM"));
