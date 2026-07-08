@@ -48,20 +48,12 @@ function buildPage(girlName: string): string {
       text-shadow: 0 0 8px #cc00ff;
       margin-bottom: 2rem;
     }
-    .timer-wrap {
-      margin-bottom: 1.5rem;
-    }
-    .timer-label {
-      font-size: 0.9rem;
+    .status-msg {
+      font-size: clamp(0.9rem, 2.5vw, 1.1rem);
       color: #ff99cc;
-      margin-bottom: 0.4rem;
-    }
-    .countdown {
-      font-size: 4rem;
-      color: #ff3300;
-      text-shadow: 0 0 15px #ff3300, 0 0 30px #ff3300;
-      font-weight: 900;
-      line-height: 1;
+      max-width: 380px;
+      margin-bottom: 1.5rem;
+      min-height: 1.5em;
     }
     .loading-bar {
       width: min(320px, 90vw);
@@ -70,19 +62,13 @@ function buildPage(girlName: string): string {
       border-radius: 5px;
       overflow: hidden;
       border: 1px solid #ff0080;
-      margin: 0 auto 1.5rem;
+      margin: 0 auto 2rem;
     }
     .loading-fill {
       height: 100%;
       background: linear-gradient(90deg, #ff0080, #cc00ff, #ff3300);
       width: 0%;
-      transition: width 0.1s linear;
-    }
-    .message {
-      font-size: clamp(0.85rem, 2.5vw, 1rem);
-      color: #ff99cc;
-      max-width: 380px;
-      margin-bottom: 1.5rem;
+      transition: width 0.5s ease;
     }
     .btn {
       display: none;
@@ -96,6 +82,8 @@ function buildPage(girlName: string): string {
       box-shadow: 0 0 20px #ff0080, 0 0 40px #cc00ff;
       animation: btnPulse 1s ease-in-out infinite;
       letter-spacing: 0.5px;
+      cursor: pointer;
+      border: none;
     }
     @keyframes pulse {
       0%, 100% { opacity: 1; }
@@ -109,38 +97,76 @@ function buildPage(girlName: string): string {
 </head>
 <body>
   <div class="neon-title">🔥 ${girlName.toUpperCase()}<br>AO VIVO AGORA 🔥</div>
-  <div class="subtitle">Preparando sua transmissão...</div>
-  <div class="timer-wrap">
-    <div class="timer-label">Entrando em</div>
-    <div class="countdown" id="timer">5</div>
-  </div>
+  <div class="subtitle">Preparando sua transmissão... 😈</div>
+  <div class="status-msg" id="statusMsg">Carregando anúncio...</div>
   <div class="loading-bar"><div class="loading-fill" id="bar"></div></div>
-  <div class="message">Aguarde um instante enquanto abrimos a câmera ao vivo 😈</div>
-  <a href="${STRIPCHAT_URL}" class="btn" id="goBtn">🔥 ENTRAR AGORA — GRÁTIS 🔥</a>
+  <button class="btn" id="goBtn" onclick="goNow()">🔥 ENTRAR AGORA — GRÁTIS 🔥</button>
 
+  <!-- Monetag SDK -->
   <script src='//libtl.com/sdk.js' data-zone='11227141' data-sdk='show_11227141'></script>
+
   <script>
-    var total = 5;
-    var count = total;
-    var timer = document.getElementById('timer');
     var bar = document.getElementById('bar');
-    var btn = document.getElementById('goBtn');
+    var statusMsg = document.getElementById('statusMsg');
+    var goBtn = document.getElementById('goBtn');
+    var destination = '${STRIPCHAT_URL}';
 
-    bar.style.width = '0%';
+    function goNow() {
+      window.location.href = destination;
+    }
 
-    var interval = setInterval(function() {
-      count--;
-      var pct = ((total - count) / total) * 100;
-      bar.style.width = pct + '%';
-      if (count > 0) {
-        timer.textContent = count;
-      } else {
-        clearInterval(interval);
-        timer.style.display = 'none';
-        btn.style.display = 'inline-block';
-        window.location.href = '${STRIPCHAT_URL}';
+    function showEnterButton(msg) {
+      statusMsg.textContent = msg || '✅ Pronto! Entra agora 😈';
+      bar.style.width = '100%';
+      goBtn.style.display = 'inline-block';
+    }
+
+    function runAd() {
+      statusMsg.textContent = 'Assista rapidinho e entra na câmera 🔥';
+      bar.style.width = '40%';
+
+      // Verifica se o SDK carregou
+      if (typeof show_11227141 !== 'function') {
+        // SDK não carregou — vai direto
+        showEnterButton();
+        setTimeout(goNow, 1500);
+        return;
       }
-    }, 1000);
+
+      bar.style.width = '60%';
+
+      show_11227141('pop')
+        .then(function() {
+          // Anúncio exibido/fechado com sucesso
+          bar.style.width = '100%';
+          statusMsg.textContent = '✅ Obrigada! Agora entra na minha câmera 🔥';
+          goBtn.style.display = 'inline-block';
+          // Redireciona automaticamente após 2s
+          setTimeout(goNow, 2000);
+        })
+        .catch(function(e) {
+          // Erro no anúncio — redireciona mesmo assim
+          console.log('Ad error:', e);
+          showEnterButton();
+          setTimeout(goNow, 1500);
+        });
+    }
+
+    // Aguarda o SDK carregar, com fallback de 4s
+    var sdkTimeout = setTimeout(function() {
+      runAd();
+    }, 500);
+
+    // Se o script já carregou de forma síncrona, roda imediatamente
+    if (document.readyState === 'complete') {
+      clearTimeout(sdkTimeout);
+      runAd();
+    } else {
+      window.addEventListener('load', function() {
+        clearTimeout(sdkTimeout);
+        runAd();
+      });
+    }
   </script>
 </body>
 </html>`;

@@ -2,9 +2,10 @@ import { Telegraf, Markup } from "telegraf";
 import { logger } from "./lib/logger";
 
 const BOT_TOKEN = process.env["BOT_TOKEN"];
-const NOTIFY_GROUP = process.env["NOTIFY_GROUP"] || "@LiveCanxxbot";
+// Pode ser um @username de grupo/canal ou um chat ID numérico (ex: -1001234567890)
+const NOTIFY_GROUP = process.env["NOTIFY_GROUP"] || "";
 
-/** Escapa caracteres especiais de HTML para uso em parse_mode: "HTML" */
+/** Escapa caracteres especiais de HTML para uso em parse_mode:"HTML" */
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -17,7 +18,6 @@ function getBaseUrl(): string {
   if (domains) return `https://${domains.split(",")[0]}`;
   const dev = process.env["REPLIT_DEV_DOMAIN"];
   if (dev) return `https://${dev}`;
-  // Fallback — relative link still works when opened inside a browser context
   return "";
 }
 
@@ -37,6 +37,35 @@ const girlDisplayName: Record<string, string> = {
   negra: "Negra Escultural",
 };
 
+async function sendNotification(
+  bot: Telegraf,
+  message: string,
+): Promise<void> {
+  if (!NOTIFY_GROUP) {
+    logger.warn("NOTIFY_GROUP não configurado — notificação ignorada");
+    return;
+  }
+  try {
+    await bot.telegram.sendMessage(NOTIFY_GROUP, message, {
+      parse_mode: "HTML",
+    });
+  } catch (err) {
+    logger.warn({ err, group: NOTIFY_GROUP }, "Falha ao enviar notificação");
+  }
+}
+
+function formatUser(from: {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+} | undefined): string {
+  if (!from) return "Desconhecido";
+  const name = [from.first_name, from.last_name].filter(Boolean).join(" ");
+  const username = from.username ? ` (@${from.username})` : "";
+  return `${escapeHtml(name)}${username} [<code>${from.id}</code>]`;
+}
+
 export function startBot() {
   if (!BOT_TOKEN) {
     logger.warn("BOT_TOKEN não definido — bot do Telegram não será iniciado");
@@ -45,7 +74,7 @@ export function startBot() {
 
   const bot = new Telegraf(BOT_TOKEN);
 
-  // Handler global de erros — evita crashes silenciosos
+  // Handler global de erros
   bot.catch((err: unknown, ctx) => {
     logger.error(
       { err, updateType: ctx.updateType },
@@ -53,6 +82,26 @@ export function startBot() {
     );
   });
 
+  // ─── /chatid — envia o chat ID do grupo onde o comando foi usado ───────────
+  // Use este comando no grupo de notificações para descobrir o chat ID.
+  bot.command("chatid", async (ctx) => {
+    const chatId = ctx.chat.id;
+    const chatTitle = escapeHtml(
+      "title" in ctx.chat ? (ctx.chat.title ?? "—") : "—",
+    );
+    await ctx.replyWithHTML(
+      `🆔 <b>Chat ID:</b> <code>${chatId}</code>\n` +
+        `📌 <b>Nome:</b> ${chatTitle}\n` +
+        `📁 <b>Tipo:</b> ${ctx.chat.type}`,
+    );
+    // Loga no servidor também
+    logger.info(
+      { chatId, chatTitle, chatType: ctx.chat.type },
+      "Comando /chatid recebido",
+    );
+  });
+
+  // ─── /start — mensagem de boas-vindas com botões ───────────────────────────
   bot.start(async (ctx) => {
     try {
       const keyboard = Markup.inlineKeyboard(
@@ -66,11 +115,24 @@ export function startBot() {
           `👇 <b>Escolha qual você quer ver:</b>`,
         keyboard,
       );
+
+      // Notificação: novo usuário entrou
+      const userInfo = formatUser(ctx.from);
+      const now = new Date().toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+      });
+      await sendNotification(
+        bot,
+        `🆕 <b>Novo usuário entrou!</b>\n` +
+          `👤 ${userInfo}\n` +
+          `🕐 ${now}`,
+      );
     } catch (err) {
       logger.error({ err }, "Erro ao responder /start");
     }
   });
 
+  // ─── Clique nos botões de categoria ──────────────────────────────────────
   for (const girl of girls) {
     bot.action(`girl_${girl.id}`, async (ctx) => {
       try {
@@ -82,32 +144,25 @@ export function startBot() {
 
         await ctx.replyWithHTML(
           `😈 <b>${escapeHtml(name)} te esperando!</b>\n\n` +
-            `🔥 Clique para ver AO VIVO agora:\n\n` +
+            `🔥 Clique para ver AO VIVO + anúncio:\n\n` +
             `👉 <a href="${redirectUrl}">${redirectUrl}</a>\n\n` +
             `⚡ <i>100% GRÁTIS — entra logo!</i>`,
           { link_preview_options: { is_disabled: false } },
         );
 
-        // Notifica o grupo — usa texto simples para evitar erro de HTML
-        try {
-          const user = ctx.from;
-          const rawName = user?.username
-            ? `@${user.username}`
-            : (user?.first_name ?? "Alguém");
-          const safeName = escapeHtml(rawName);
-
-          const msg =
-            `🔔 <b>Clique registrado!</b>\n` +
-            `👤 Usuário: ${safeName}\n` +
+        // Notificação: clique no botão
+        const userInfo = formatUser(ctx.from);
+        const now = new Date().toLocaleString("pt-BR", {
+          timeZone: "America/Sao_Paulo",
+        });
+        await sendNotification(
+          bot,
+          `🔔 <b>Clique em botão!</b>\n` +
+            `👤 ${userInfo}\n` +
             `💋 Categoria: <b>${escapeHtml(name)}</b>\n` +
-            `🕐 ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`;
-
-          await bot.telegram.sendMessage(NOTIFY_GROUP, msg, {
-            parse_mode: "HTML",
-          });
-        } catch (notifyErr) {
-          logger.warn({ err: notifyErr }, "Falha ao notificar grupo");
-        }
+            `🔗 <a href="${redirectUrl}">Link gerado</a>\n` +
+            `🕐 ${now}`,
+        );
       } catch (err) {
         logger.error({ err }, "Erro ao processar clique no botão");
       }
