@@ -43,61 +43,82 @@ function buildPage(girlName: string): string {
       line-height: 1.2;
     }
     .subtitle {
-      font-size: clamp(0.9rem, 3vw, 1.15rem);
+      font-size: clamp(0.9rem, 3vw, 1.1rem);
       color: #cc00ff;
       text-shadow: 0 0 8px #cc00ff;
+      margin-bottom: 0.5rem;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: #ff6699;
       margin-bottom: 2rem;
+      opacity: 0.8;
     }
-    .status-wrap {
-      margin-bottom: 1.5rem;
-      min-height: 3rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
+    /* STEP 1: botão para assistir o anúncio */
+    #step1 { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+    .ad-label {
+      font-size: 0.95rem;
+      color: #ff99cc;
+      letter-spacing: 1px;
+      text-transform: uppercase;
     }
+    .btn-ad {
+      padding: 1.1rem 2.8rem;
+      background: linear-gradient(135deg, #cc00ff, #ff0080);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 900;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 25px #cc00ff, 0 0 50px #ff0080;
+      animation: btnPulse 1.1s ease-in-out infinite;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s;
+    }
+    .btn-ad:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      animation: none;
+    }
+
+    /* STEP 2: aguardando anúncio */
+    #step2 { display: none; flex-direction: column; align-items: center; gap: 1rem; }
     .spinner {
-      width: 40px;
-      height: 40px;
-      border: 4px solid #2a002a;
+      width: 48px; height: 48px;
+      border: 5px solid #2a002a;
       border-top-color: #ff0080;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
-    .status-msg {
-      font-size: clamp(0.85rem, 2.5vw, 1rem);
+    .waiting-msg {
+      font-size: 1rem;
       color: #ff99cc;
     }
-    .loading-bar {
-      width: min(320px, 90vw);
-      height: 10px;
-      background: #1a001a;
-      border-radius: 5px;
-      overflow: hidden;
-      border: 1px solid #ff0080;
-      margin: 0 auto 2rem;
+
+    /* STEP 3: botão final para entrar no site */
+    #step3 { display: none; flex-direction: column; align-items: center; gap: 1rem; }
+    .success-msg {
+      font-size: 1rem;
+      color: #00ff99;
+      text-shadow: 0 0 8px #00ff99;
     }
-    .loading-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #ff0080, #cc00ff, #ff3300);
-      width: 0%;
-      transition: width 0.6s ease;
-    }
-    .btn {
-      display: none;
-      padding: 1rem 2.5rem;
-      background: linear-gradient(135deg, #ff0080, #cc00ff);
+    .btn-enter {
+      padding: 1.1rem 2.8rem;
+      background: linear-gradient(135deg, #ff0080, #ff3300);
       color: #fff;
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       font-weight: 900;
       border-radius: 50px;
-      text-decoration: none;
-      box-shadow: 0 0 20px #ff0080, 0 0 40px #cc00ff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 25px #ff0080, 0 0 50px #ff3300;
       animation: btnPulse 1s ease-in-out infinite;
       letter-spacing: 0.5px;
-      cursor: pointer;
-      border: none;
+      text-decoration: none;
+      display: inline-block;
     }
+
     @keyframes pulse {
       0%, 100% { opacity: 1; } 50% { opacity: 0.75; }
     }
@@ -105,93 +126,87 @@ function buildPage(girlName: string): string {
       to { transform: rotate(360deg); }
     }
     @keyframes btnPulse {
-      0%, 100% { box-shadow: 0 0 20px #ff0080, 0 0 40px #cc00ff; transform: scale(1); }
-      50% { box-shadow: 0 0 35px #ff0080, 0 0 60px #cc00ff, 0 0 80px #ff3300; transform: scale(1.03); }
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
     }
   </style>
 </head>
 <body>
   <div class="neon-title">🔥 ${girlName.toUpperCase()}<br>AO VIVO AGORA 🔥</div>
-  <div class="subtitle">Preparando sua transmissão... 😈</div>
+  <div class="subtitle">Câmera pronta te esperando! 😈</div>
+  <div class="hint">Assista o anúncio rapidinho para liberar o acesso grátis</div>
 
-  <div class="status-wrap">
-    <div class="spinner" id="spinner"></div>
-    <div class="status-msg" id="statusMsg">Carregando anúncio...</div>
+  <!-- PASSO 1: Clique para assistir anúncio -->
+  <div id="step1">
+    <div class="ad-label">📺 Passo 1 de 2 — Assistir anúncio</div>
+    <button class="btn-ad" id="btnAd" onclick="startAd()">
+      📺 ASSISTIR ANÚNCIO E ENTRAR GRÁTIS 🔥
+    </button>
   </div>
 
-  <div class="loading-bar"><div class="loading-fill" id="bar"></div></div>
-  <button class="btn" id="goBtn" onclick="goNow()">🔥 ENTRAR AGORA — GRÁTIS 🔥</button>
+  <!-- PASSO 2: Aguardando anúncio terminar -->
+  <div id="step2">
+    <div class="spinner"></div>
+    <div class="waiting-msg" id="waitMsg">Abrindo anúncio...</div>
+  </div>
 
-  <!-- SDK Monetag — carrega de forma síncrona no <body> -->
+  <!-- PASSO 3: Acesso liberado -->
+  <div id="step3">
+    <div class="success-msg">✅ Anúncio concluído! Acesso liberado 🔥</div>
+    <a href="${STRIPCHAT_URL}" class="btn-enter">
+      🔥 ENTRAR NA CÂMERA AGORA — GRÁTIS 🔥
+    </a>
+  </div>
+
+  <!-- SDK Monetag — carregado antes dos scripts -->
   <script src="https://libtl.com/sdk.js" data-zone="11227141" data-sdk="show_11227141"></script>
 
   <script>
     var destination = '${STRIPCHAT_URL}';
-    var bar         = document.getElementById('bar');
-    var statusMsg   = document.getElementById('statusMsg');
-    var spinner     = document.getElementById('spinner');
-    var goBtn       = document.getElementById('goBtn');
+
+    function show(id) {
+      document.getElementById('step1').style.display = 'none';
+      document.getElementById('step2').style.display = 'none';
+      document.getElementById('step3').style.display = 'none';
+      document.getElementById(id).style.display = 'flex';
+    }
 
     function goNow() {
       window.location.href = destination;
     }
 
-    function showButton(msg) {
-      spinner.style.display = 'none';
-      statusMsg.textContent = msg || '✅ Pronto! Entra agora 😈';
-      bar.style.width = '100%';
-      goBtn.style.display = 'inline-block';
-    }
+    function startAd() {
+      // Desabilita o botão imediatamente para evitar duplo clique
+      var btn = document.getElementById('btnAd');
+      btn.disabled = true;
 
-    function setProgress(pct, msg) {
-      bar.style.width = pct + '%';
-      if (msg) statusMsg.textContent = msg;
-    }
-
-    function launchAd() {
-      setProgress(50, '🔥 Abrindo anúncio...');
-
+      // Verifica se o SDK carregou
       if (typeof show_11227141 !== 'function') {
-        // SDK não carregou (bloqueado, sem rede, etc.) — vai direto
-        showButton('⚡ Entrando...');
-        setTimeout(goNow, 1000);
+        // SDK não disponível — vai direto (pode ser ad blocker)
+        show('step3');
+        setTimeout(goNow, 2000);
         return;
       }
 
-      setProgress(70, '📺 Assista rapidinho e entra na câmera!');
+      // Mostra "aguardando anúncio"
+      show('step2');
+      document.getElementById('waitMsg').textContent = 'Abrindo anúncio... não feche a janela!';
 
+      // Dispara o anúncio — DENTRO do clique (necessário para popup não ser bloqueado)
       show_11227141('pop')
         .then(function () {
-          // Anúncio exibido com sucesso — redireciona
-          setProgress(100, '✅ Obrigada! Agora entra na câmera 🔥');
-          spinner.style.display = 'none';
-          setTimeout(goNow, 1500);
+          // Anúncio concluído → libera acesso
+          show('step3');
+          // Redireciona automaticamente em 3s
+          setTimeout(goNow, 3000);
         })
         .catch(function (e) {
-          // Erro ou popup bloqueado — mostra botão manual
           console.warn('Monetag error:', e);
-          showButton('⚡ Clique para entrar!');
+          // Popup bloqueado ou erro → mostra passo 3 mesmo assim
+          show('step3');
+          setTimeout(goNow, 2000);
         });
     }
-
-    // Polling: espera show_11227141 ficar disponível (SDK assíncrono)
-    // Tenta a cada 100ms por no máximo 6 segundos
-    var pollStart   = Date.now();
-    var pollTimeout = 6000;
-
-    setProgress(20, 'Carregando anúncio...');
-
-    var pollInterval = setInterval(function () {
-      if (typeof show_11227141 === 'function') {
-        clearInterval(pollInterval);
-        launchAd();
-      } else if (Date.now() - pollStart >= pollTimeout) {
-        clearInterval(pollInterval);
-        // SDK demorou demais — vai direto
-        showButton('⚡ Entrando...');
-        setTimeout(goNow, 800);
-      }
-    }, 100);
   </script>
 </body>
 </html>`;
