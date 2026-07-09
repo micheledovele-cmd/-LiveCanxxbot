@@ -5,11 +5,11 @@ const router = Router();
 const STRIPCHAT_URL = "https://pt.stripchat.com/";
 
 const girlNames: Record<string, string> = {
-  loira: "Loira Peituda",
-  morena: "Morena Bunduda",
-  ruiva: "Ruiva Safada",
+  loira:    "Loira Peituda",
+  morena:   "Morena Bunduda",
+  ruiva:    "Ruiva Safada",
   asiatica: "Asiática Safada",
-  negra: "Negra Escultural",
+  negra:    "Negra Escultural",
 };
 
 function buildPage(girlName: string): string {
@@ -20,191 +20,376 @@ function buildPage(girlName: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${girlName} AO VIVO 🔥</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+
     body {
-      background: #050008;
+      background: #07000f;
       color: #fff;
-      font-family: 'Arial Black', Arial, sans-serif;
+      font-family: 'Montserrat', 'Arial Black', Arial, sans-serif;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      text-align: center;
       padding: 1.5rem;
+      text-align: center;
+      overflow-x: hidden;
     }
-    .neon-title {
-      font-size: clamp(1.5rem, 5vw, 2.6rem);
+
+    /* ── fundo com brilho neon ── */
+    body::before {
+      content:'';
+      position:fixed; inset:0;
+      background: radial-gradient(ellipse at 50% 0%, #3d004d44 0%, transparent 70%),
+                  radial-gradient(ellipse at 80% 100%, #ff008033 0%, transparent 60%);
+      pointer-events:none;
+    }
+
+    /* ── cabeçalho ── */
+    .crown { font-size: 2.4rem; margin-bottom:.4rem; animation: bounce 1s infinite; }
+
+    .girl-name {
+      font-size: clamp(1.8rem, 7vw, 3rem);
       font-weight: 900;
       color: #ff0080;
-      text-shadow: 0 0 8px #ff0080, 0 0 22px #ff0080, 0 0 45px #ff0080;
-      animation: pulse 1.4s ease-in-out infinite;
-      margin-bottom: 0.75rem;
-      line-height: 1.2;
+      text-shadow: 0 0 10px #ff0080, 0 0 30px #ff0080, 0 0 60px #ff0080;
+      line-height: 1.1;
+      margin-bottom: .3rem;
+      animation: flicker 3s ease-in-out infinite;
     }
-    .subtitle {
-      font-size: clamp(0.9rem, 3vw, 1.1rem);
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: #ff0000;
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      padding: .3rem .9rem;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+      box-shadow: 0 0 12px #ff0000;
+      animation: livePulse 1.2s ease-in-out infinite;
+    }
+    .live-dot {
+      width: 8px; height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      animation: livePulse 1.2s ease-in-out infinite;
+    }
+
+    .tease {
+      font-size: clamp(.9rem, 3.5vw, 1.1rem);
+      color: #ffaadd;
+      margin-bottom: .5rem;
+      line-height: 1.5;
+    }
+
+    /* ── card de instrução ── */
+    .card {
+      background: linear-gradient(135deg, #1a0025cc, #0d001acc);
+      border: 1px solid #ff008055;
+      border-radius: 20px;
+      padding: 1.5rem 1.8rem;
+      margin: 1.2rem 0;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 0 30px #ff008022;
+    }
+
+    .steps-title {
+      font-size: .8rem;
       color: #cc00ff;
-      text-shadow: 0 0 8px #cc00ff;
-      margin-bottom: 0.5rem;
-    }
-    .hint {
-      font-size: 0.85rem;
-      color: #ff6699;
-      margin-bottom: 2rem;
-      opacity: 0.8;
-    }
-    /* STEP 1: botão para assistir o anúncio */
-    #step1 { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
-    .ad-label {
-      font-size: 0.95rem;
-      color: #ff99cc;
-      letter-spacing: 1px;
+      letter-spacing: 2px;
       text-transform: uppercase;
+      margin-bottom: 1rem;
     }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: .9rem;
+      margin-bottom: .75rem;
+      text-align: left;
+    }
+    .step-num {
+      width: 32px; height: 32px;
+      min-width: 32px;
+      background: linear-gradient(135deg,#cc00ff,#ff0080);
+      border-radius: 50%;
+      display: flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:.85rem;
+      box-shadow: 0 0 10px #cc00ff;
+    }
+    .step-text {
+      font-size: clamp(.82rem, 2.8vw, .95rem);
+      color: #f0ccff;
+      line-height: 1.4;
+    }
+    .step-text b { color:#fff; }
+
+    /* ── timer de "ao vivo" ── */
+    .viewer-count {
+      font-size: .8rem;
+      color: #ff6699;
+      margin: .3rem 0 1.2rem;
+    }
+    .viewer-count span { color:#ff0080; font-weight:900; }
+
+    /* ── STEP 1: botão principal ── */
+    #step1 { display:flex; flex-direction:column; align-items:center; }
+
     .btn-ad {
-      padding: 1.1rem 2.8rem;
+      width: 100%;
+      max-width: 380px;
+      padding: 1.1rem 1.5rem;
       background: linear-gradient(135deg, #cc00ff, #ff0080);
       color: #fff;
-      font-size: 1.15rem;
+      font-family: inherit;
+      font-size: clamp(1rem, 4vw, 1.2rem);
       font-weight: 900;
       border-radius: 50px;
       border: none;
       cursor: pointer;
-      box-shadow: 0 0 25px #cc00ff, 0 0 50px #ff0080;
-      animation: btnPulse 1.1s ease-in-out infinite;
-      letter-spacing: 0.5px;
-      transition: opacity 0.2s;
+      box-shadow: 0 0 30px #cc00ff, 0 0 60px #ff008066;
+      animation: btnPulse 1s ease-in-out infinite;
+      letter-spacing: .5px;
+      line-height: 1.3;
     }
-    .btn-ad:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      animation: none;
-    }
+    .btn-ad:active { transform: scale(.97); }
 
-    /* STEP 2: aguardando anúncio */
-    #step2 { display: none; flex-direction: column; align-items: center; gap: 1rem; }
-    .spinner {
-      width: 48px; height: 48px;
-      border: 5px solid #2a002a;
-      border-top-color: #ff0080;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    .waiting-msg {
-      font-size: 1rem;
-      color: #ff99cc;
-    }
-
-    /* STEP 3: botão final para entrar no site */
-    #step3 { display: none; flex-direction: column; align-items: center; gap: 1rem; }
-    .success-msg {
-      font-size: 1rem;
+    .free-badge {
+      margin-top: .7rem;
+      font-size: .78rem;
       color: #00ff99;
       text-shadow: 0 0 8px #00ff99;
     }
+
+    /* ── STEP 2: aguardando ── */
+    #step2 { display:none; flex-direction:column; align-items:center; gap:1rem; }
+
+    .ad-window-hint {
+      background: #1a0025;
+      border: 1px solid #cc00ff44;
+      border-radius: 14px;
+      padding: 1rem 1.4rem;
+      max-width: 340px;
+    }
+    .ad-window-hint p { font-size:.88rem; color:#ffaadd; line-height:1.5; }
+    .ad-window-hint b { color:#fff; }
+
+    .spinner-wrap { display:flex; flex-direction:column; align-items:center; gap:.6rem; }
+    .spinner {
+      width:44px; height:44px;
+      border:4px solid #2a002a;
+      border-top-color:#ff0080;
+      border-radius:50%;
+      animation:spin .8s linear infinite;
+    }
+    .spin-label { font-size:.85rem; color:#ff99cc; }
+
+    /* ── STEP 3: acesso liberado ── */
+    #step3 { display:none; flex-direction:column; align-items:center; gap:.8rem; }
+
+    .unlocked-title {
+      font-size: clamp(1.3rem,5vw,1.8rem);
+      font-weight: 900;
+      color: #00ff99;
+      text-shadow: 0 0 12px #00ff99, 0 0 30px #00ff99;
+      animation: greenPulse 1.2s ease-in-out infinite;
+    }
+    .unlocked-sub {
+      font-size: .9rem;
+      color: #aaffcc;
+      margin-bottom:.5rem;
+    }
+
     .btn-enter {
-      padding: 1.1rem 2.8rem;
-      background: linear-gradient(135deg, #ff0080, #ff3300);
+      width: 100%;
+      max-width: 380px;
+      padding: 1.2rem 1.5rem;
+      background: linear-gradient(135deg, #ff0080, #ff5500);
       color: #fff;
-      font-size: 1.25rem;
+      font-family: inherit;
+      font-size: clamp(1rem, 4vw, 1.25rem);
       font-weight: 900;
       border-radius: 50px;
       border: none;
       cursor: pointer;
-      box-shadow: 0 0 25px #ff0080, 0 0 50px #ff3300;
-      animation: btnPulse 1s ease-in-out infinite;
-      letter-spacing: 0.5px;
+      box-shadow: 0 0 35px #ff0080, 0 0 70px #ff550044;
+      animation: btnPulse .9s ease-in-out infinite;
+      letter-spacing: .5px;
+      line-height: 1.3;
       text-decoration: none;
-      display: inline-block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
+    .countdown {
+      font-size: .82rem;
+      color: #ffaadd;
+    }
+    .countdown b { color: #fff; }
+
+    /* ── animações ── */
+    @keyframes flicker {
+      0%,95%,100% { opacity:1; }
+      96% { opacity:.6; }
+      97% { opacity:1; }
+      98% { opacity:.7; }
+    }
     @keyframes pulse {
-      0%, 100% { opacity: 1; } 50% { opacity: 0.75; }
+      0%,100% { opacity:1; } 50% { opacity:.7; }
+    }
+    @keyframes livePulse {
+      0%,100% { box-shadow:0 0 12px #ff0000; }
+      50% { box-shadow:0 0 24px #ff0000; }
+    }
+    @keyframes bounce {
+      0%,100% { transform:translateY(0); }
+      50% { transform:translateY(-6px); }
     }
     @keyframes spin {
-      to { transform: rotate(360deg); }
+      to { transform:rotate(360deg); }
     }
     @keyframes btnPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
+      0%,100% { transform:scale(1); box-shadow:0 0 30px #cc00ff,0 0 60px #ff008066; }
+      50% { transform:scale(1.03); box-shadow:0 0 45px #cc00ff,0 0 90px #ff008099; }
+    }
+    @keyframes greenPulse {
+      0%,100% { text-shadow:0 0 12px #00ff99,0 0 30px #00ff99; }
+      50% { text-shadow:0 0 20px #00ff99,0 0 50px #00ff99; }
     }
   </style>
 </head>
 <body>
-  <div class="neon-title">🔥 ${girlName.toUpperCase()}<br>AO VIVO AGORA 🔥</div>
-  <div class="subtitle">Câmera pronta te esperando! 😈</div>
-  <div class="hint">Assista o anúncio rapidinho para liberar o acesso grátis</div>
 
-  <!-- PASSO 1: Clique para assistir anúncio -->
+  <div class="crown">👑</div>
+  <div class="girl-name">🔥 ${girlName.toUpperCase()} 🔥</div>
+  <div class="live-badge"><div class="live-dot"></div> AO VIVO AGORA</div>
+
+  <div class="tease">
+    Ela tá na câmera <b>agora mesmo</b>...<br>
+    molhada e esperando você entrar 😈💦
+  </div>
+
+  <div class="viewer-count">
+    👁️ <span id="viewers">247</span> pessoas assistindo agora
+  </div>
+
+  <!-- PASSO A PASSO -->
+  <div class="card">
+    <div class="steps-title">⚡ Como liberar o acesso grátis</div>
+
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div class="step-text">Clica no botão abaixo para <b>assistir o comercial</b> (abre numa nova janela)</div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">2</div>
+      <div class="step-text">Aguarda o anúncio terminar — <b>não feche a janela!</b></div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">3</div>
+      <div class="step-text">Clica em <b>"LIBERAR CÂMERA GRÁTIS POR 1 HORA"</b> e entra! 🔥</div>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
   <div id="step1">
-    <div class="ad-label">📺 Passo 1 de 2 — Assistir anúncio</div>
     <button class="btn-ad" id="btnAd" onclick="startAd()">
-      📺 ASSISTIR ANÚNCIO E ENTRAR GRÁTIS 🔥
+      📺 ASSISTIR COMERCIAL E LIBERAR ACESSO 🔥
     </button>
+    <div class="free-badge">✅ 100% GRÁTIS • Só assiste 1 anúncio rapidinho</div>
   </div>
 
-  <!-- PASSO 2: Aguardando anúncio terminar -->
+  <!-- STEP 2 -->
   <div id="step2">
-    <div class="spinner"></div>
-    <div class="waiting-msg" id="waitMsg">Abrindo anúncio...</div>
+    <div class="ad-window-hint">
+      <p>📺 <b>O comercial abriu numa nova aba/janela.</b><br><br>
+      Assiste até o fim e <b>não feche</b> — depois volta aqui que o botão de acesso vai aparecer! 🔥</p>
+    </div>
+    <div class="spinner-wrap">
+      <div class="spinner"></div>
+      <div class="spin-label">Aguardando você assistir o anúncio...</div>
+    </div>
   </div>
 
-  <!-- PASSO 3: Acesso liberado -->
+  <!-- STEP 3 -->
   <div id="step3">
-    <div class="success-msg">✅ Anúncio concluído! Acesso liberado 🔥</div>
-    <a href="${STRIPCHAT_URL}" class="btn-enter">
-      🔥 ENTRAR NA CÂMERA AGORA — GRÁTIS 🔥
+    <div class="unlocked-title">🔓 ACESSO LIBERADO!</div>
+    <div class="unlocked-sub">Câmera desbloqueada por <b>1 hora grátis</b> 🔥😈</div>
+    <a href="${STRIPCHAT_URL}" class="btn-enter" id="btnEnter">
+      💦 LIBERAR CÂMERA GRÁTIS POR 1 HORA 🔥
     </a>
+    <div class="countdown">Entrando automaticamente em <b id="ct">5</b>s...</div>
   </div>
 
-  <!-- SDK Monetag — carregado antes dos scripts -->
+  <!-- SDK Monetag -->
   <script src="https://libtl.com/sdk.js" data-zone="11227141" data-sdk="show_11227141"></script>
 
   <script>
     var destination = '${STRIPCHAT_URL}';
+    var countdownTimer = null;
+
+    /* ── contador falso de viewers ── */
+    var viewers = 247;
+    setInterval(function(){
+      viewers += Math.floor(Math.random()*5) - 2;
+      if(viewers < 180) viewers = 180;
+      if(viewers > 350) viewers = 350;
+      var el = document.getElementById('viewers');
+      if(el) el.textContent = viewers;
+    }, 4000);
 
     function show(id) {
-      document.getElementById('step1').style.display = 'none';
-      document.getElementById('step2').style.display = 'none';
-      document.getElementById('step3').style.display = 'none';
+      ['step1','step2','step3'].forEach(function(s){
+        document.getElementById(s).style.display = 'none';
+      });
       document.getElementById(id).style.display = 'flex';
     }
 
-    function goNow() {
-      window.location.href = destination;
+    function startCountdown() {
+      var n = 5;
+      var el = document.getElementById('ct');
+      countdownTimer = setInterval(function(){
+        n--;
+        if(el) el.textContent = n;
+        if(n <= 0){
+          clearInterval(countdownTimer);
+          window.location.href = destination;
+        }
+      }, 1000);
+    }
+
+    function unlockAccess() {
+      show('step3');
+      startCountdown();
     }
 
     function startAd() {
-      // Desabilita o botão imediatamente para evitar duplo clique
       var btn = document.getElementById('btnAd');
       btn.disabled = true;
 
-      // Verifica se o SDK carregou
       if (typeof show_11227141 !== 'function') {
-        // SDK não disponível — vai direto (pode ser ad blocker)
-        show('step3');
-        setTimeout(goNow, 2000);
+        /* SDK bloqueado (ad blocker) — libera mesmo assim */
+        show('step2');
+        setTimeout(unlockAccess, 2500);
         return;
       }
 
-      // Mostra "aguardando anúncio"
       show('step2');
-      document.getElementById('waitMsg').textContent = 'Abrindo anúncio... não feche a janela!';
 
-      // Dispara o anúncio — DENTRO do clique (necessário para popup não ser bloqueado)
       show_11227141('pop')
-        .then(function () {
-          // Anúncio concluído → libera acesso
-          show('step3');
-          // Redireciona automaticamente em 3s
-          setTimeout(goNow, 3000);
-        })
-        .catch(function (e) {
-          console.warn('Monetag error:', e);
-          // Popup bloqueado ou erro → mostra passo 3 mesmo assim
-          show('step3');
-          setTimeout(goNow, 2000);
+        .then(function(){ unlockAccess(); })
+        .catch(function(e){
+          console.warn('Monetag:', e);
+          /* Erro ou popup bloqueado — libera após 2s */
+          setTimeout(unlockAccess, 2000);
         });
     }
   </script>
@@ -216,6 +401,7 @@ router.get("/r/:girl", (req, res) => {
   const girl = req.params["girl"] ?? "";
   const girlName = girlNames[girl] ?? "Gostosa";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
   res.send(buildPage(girlName));
 });
 
